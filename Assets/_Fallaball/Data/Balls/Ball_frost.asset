@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 028fd412ee1d73b46a3d52dac835555f, type: 3}
+  m_Name: Ball_frost
+  m_EditorClassIdentifier: Fallaball.Game::Fallaball.Game.BallDefinition
+  id: frost
+  displayName: Frost
+  rarity: 1
+  unlockKind: 1
+  unlockValue: 3200
+  baseColor: {r: 0.9098039, g: 0.9647059, b: 1, a: 1}
+  accentColor: {r: 0.35686275, g: 0.72156864, b: 0.9607843, a: 1}
+  pattern: 2
+  specular: 0.55
+  glint: 0.85
+  glow: {r: 0, g: 0, b: 0, a: 1}
+  pulseSpeed: 0
+  accessory: 0
+  trailColor: {r: 0.8039216, g: 0.92156863, b: 1, a: 1}
+  trailColor2: {r: 0, g: 0, b: 0, a: 0}
+  trailStyle: 0
+  effect: 8
+  effect2: 0
+  sound: 0
+  trailName: Snowfall
+  requireLevel: 0
+  requireDepth: 0
+  requireTotalCoins: 0
+  requirePowerUps: 0
+  requireRuns: 0

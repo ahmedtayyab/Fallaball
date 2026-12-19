@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 028fd412ee1d73b46a3d52dac835555f, type: 3}
+  m_Name: Ball_blackhole
+  m_EditorClassIdentifier: Fallaball.Game::Fallaball.Game.BallDefinition
+  id: blackhole
+  displayName: Black Hole
+  rarity: 4
+  unlockKind: 1
+  unlockValue: 150000
+  baseColor: {r: 0.08627451, g: 0.08627451, b: 0.12156863, a: 1}
+  accentColor: {r: 1, g: 0.6039216, b: 0.18039216, a: 1}
+  pattern: 40
+  specular: 0.4
+  glint: 0.5
+  glow: {r: 0.101960786, g: 0.039215688, b: 0.2, a: 1}
+  pulseSpeed: 1.5
+  accessory: 2
+  trailColor: {r: 0.6901961, g: 0.41960785, b: 1, a: 1}
+  trailColor2: {r: 0, g: 0, b: 0, a: 0}
+  trailStyle: 5
+  effect: 24
+  effect2: 18
+  sound: 8
+  trailName: Event horizon
+  requireLevel: 30
+  requireDepth: 4000
+  requireTotalCoins: 20000
+  requirePowerUps: 0
+  requireRuns: 0

@@ -1,0 +1,6 @@
+<linker>
+  <!-- GameObject.CreatePrimitive (MeshFactory) adds a collider by reflection-style lookup; without this,
+       managed stripping removes SphereCollider/BoxCollider and GameBootstrap.Awake throws on device. -->
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
+  <assembly fullname="UnityEngine.Physics2DModule" preserve="all"/>
+</linker>

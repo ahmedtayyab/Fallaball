@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 028fd412ee1d73b46a3d52dac835555f, type: 3}
+  m_Name: Ball_solar
+  m_EditorClassIdentifier: Fallaball.Game::Fallaball.Game.BallDefinition
+  id: solar
+  displayName: Solar Flare
+  rarity: 4
+  unlockKind: 1
+  unlockValue: 160000
+  baseColor: {r: 1, g: 0.8862745, b: 0.47843137, a: 1}
+  accentColor: {r: 1, g: 0.47843137, b: 0.12156863, a: 1}
+  pattern: 41
+  specular: 0.3
+  glint: 0.85
+  glow: {r: 0.47843137, g: 0.22745098, b: 0, a: 1}
+  pulseSpeed: 2.5
+  accessory: 0
+  trailColor: {r: 1, g: 0.8117647, b: 0.24705882, a: 1}
+  trailColor2: {r: 0, g: 0, b: 0, a: 0}
+  trailStyle: 2
+  effect: 17
+  effect2: 5
+  sound: 1
+  trailName: Plasma flare
+  requireLevel: 35
+  requireDepth: 4500
+  requireTotalCoins: 0
+  requirePowerUps: 200
+  requireRuns: 0

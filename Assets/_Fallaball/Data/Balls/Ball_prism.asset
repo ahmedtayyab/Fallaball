@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 028fd412ee1d73b46a3d52dac835555f, type: 3}
+  m_Name: Ball_prism
+  m_EditorClassIdentifier: Fallaball.Game::Fallaball.Game.BallDefinition
+  id: prism
+  displayName: Prism
+  rarity: 3
+  unlockKind: 1
+  unlockValue: 58000
+  baseColor: {r: 0.91764706, g: 0.9411765, b: 1, a: 1}
+  accentColor: {r: 0.60784316, g: 0.41960785, b: 1, a: 1}
+  pattern: 36
+  specular: 1.3
+  glint: 1.8
+  glow: {r: 0, g: 0, b: 0, a: 1}
+  pulseSpeed: 0
+  accessory: 0
+  trailColor: {r: 1, g: 1, b: 1, a: 1}
+  trailColor2: {r: 0, g: 0, b: 0, a: 0}
+  trailStyle: 5
+  effect: 7
+  effect2: 22
+  sound: 3
+  trailName: Light split
+  requireLevel: 20
+  requireDepth: 0
+  requireTotalCoins: 8000
+  requirePowerUps: 0
+  requireRuns: 0

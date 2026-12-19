@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eed8eaa5bc65ee44992f54d7dd16ef0b, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Fallaball.Game::Fallaball.Game.GameConfig
+  tuning:
+    movement:
+      fieldHalfWidth: 3.6
+      ballRadius: 0.5
+      hitboxForgiveness: 0.86
+      maxLateralSpeed: 11
+      steerSmoothTime: 0.05
+      dragGain: 1.35
+      fixedStep: 0.008333334
+    difficulty:
+      startFallSpeed: 7
+      maxFallSpeed: 20
+      depthForMax: 3000
+      minPassMultiplier: 2.4
+      startGapWidth: 4.8
+      startRowSpacing: 8
+      minRowSpacing: 6
+      lateralSafety: 0.65
+      startGraceMeters: 45
+      relaxedEveryMeters: 420
+      relaxedLengthMeters: 70
+      moverUnlockDepth: 120
+      rotorUnlockDepth: 300
+      gateUnlockDepth: 520
+      breakableUnlockDepth: 250
+    world:
+      chunksAhead: 4
+      chunksBehind: 1
+      floatingOriginThreshold: 2000
+      unitsPerMeter: 1
+      powerUpChancePerChunk: 0.22
+    powerUps:
+      overdriveDuration: 5
+      overdriveSpeedMultiplier: 2.2
+      overdriveRampIn: 0.35
+      overdriveRampOut: 0.6
+      graceAfterOverdrive: 0.75
+      shieldDuration: 8.4
+      graceAfterShield: 0.75
+      secondChanceInvulnerable: 2
+      overdriveWeight: 0.3
+      shieldWeight: 0.55
+      secondChanceWeight: 0.08
+    economy:
+      scorePerMeter: 1
+      scorePerCoin: 5
+      coinsPerCoinPickup: 1
+      bonusCoinsPer100m: 2
+      xpPerTenMeters: 1
+      xpPerCoin: 1
+      levelXpBase: 100
+      levelXpExponent: 1.35
+      levelRewardCoinsBase: 50
+      levelRewardCoinsPerLevel: 10
+      newBestBonusCoins: 25
+      startingCoins: 0
+      maxLevel: 100
+    atmosphere:
+      secondsPerPhase: 70
+      transitionSeconds: 32
+      weatherMinSeconds: 45
+      weatherMaxSeconds: 90
+      clearOpeningSeconds: 60
+      maxFog: 0.3
+      maxRainDim: 0.18
+      startTime: 1
+      weightClear: 0.45
+      weightCloudy: 0.25
+      weightFog: 0.12
+      weightRain: 0.15
+      weightAurora: 0.03
+  balls:
+  - {fileID: 11400000, guid: 571e5481b5639c3428fadbd0cb7ab4fb, type: 2}
+  - {fileID: 11400000, guid: 7249c72dda04190469cb4395efbfd614, type: 2}
+  - {fileID: 11400000, guid: e39752552e330864b9c1ecdfa0ba2ce9, type: 2}
+  - {fileID: 11400000, guid: 6583e987a958a214eb3571ebf2fc1833, type: 2}
+  - {fileID: 11400000, guid: 4061ef8b3d54c754aa8a004b5993ac37, type: 2}
+  - {fileID: 11400000, guid: 382ec42b07a2b6547953081cc84949f8, type: 2}
+  - {fileID: 11400000, guid: dab6d512046e1f64f8bb54870fe31817, type: 2}
+  - {fileID: 11400000, guid: 56c7c49e428067d4a986a1bf7c4afea5, type: 2}
+  - {fileID: 11400000, guid: e5cc0860b7857294da93e771c089848c, type: 2}
+  - {fileID: 11400000, guid: 16dc7db64bd153b4da5cdc821155bfe6, type: 2}
+  - {fileID: 11400000, guid: 0222f6f8bbed2fc418058038010fbfa5, type: 2}
+  - {fileID: 11400000, guid: cf34a21b833e86549bb5ddd9bcdf34f3, type: 2}
+  - {fileID: 11400000, guid: b6ca731400e747d47850da24c9acff99, type: 2}
+  - {fileID: 11400000, guid: a94ac097cc43c7a42a7194e6b80ffc3f, type: 2}
+  - {fileID: 11400000, guid: 62dd5696249db4144a0fdd3bb838e264, type: 2}
+  - {fileID: 11400000, guid: 7093d3655b138394f8dc365360da9ee8, type: 2}
+  - {fileID: 11400000, guid: 4f766fce4ecae2e4fb0ea860aa13831c, type: 2}
+  - {fileID: 11400000, guid: 14aa0f88864338d40aa2129ed431afdd, type: 2}
+  - {fileID: 11400000, guid: 1f1ffa7fe31d7a14dbaffed2800ae0a4, type: 2}
+  - {fileID: 11400000, guid: 6790c020e0722c44e85a7b1a6d333b4e, type: 2}
+  - {fileID: 11400000, guid: 8a2e8a5d09a980947ac37c18891460d2, type: 2}
+  - {fileID: 11400000, guid: 68d4a687d6ebd8c449a2c124ae9b93fd, type: 2}
+  - {fileID: 11400000, guid: 7811c168e64cc8e46b870ec78ab9297e, type: 2}
+  - {fileID: 11400000, guid: d2ead5e1f3bf610488317296d36b39f0, type: 2}
+  - {fileID: 11400000, guid: be9b8a1cc1906384da9fccf8a206a6df, type: 2}
+  - {fileID: 11400000, guid: cfd3ff23046f82f499116a482321f0e3, type: 2}
+  - {fileID: 11400000, guid: 91e83c03e88847d4398dbf4c197ab9ad, type: 2}
+  - {fileID: 11400000, guid: 87dfc361a6657d24f979b5c492de9a40, type: 2}
+  - {fileID: 11400000, guid: 767451b83a55e8444910490a39c06d74, type: 2}
+  - {fileID: 11400000, guid: d73985d422fc36f479677e0b57253435, type: 2}
+  - {fileID: 11400000, guid: fb0c423e23c1427408b67331fbd1bcac, type: 2}
+  - {fileID: 11400000, guid: 88dcc756718cd154a9c9beea2f7b9cfc, type: 2}
+  - {fileID: 11400000, guid: 04886c10ff426c9428cf321d7b876f6e, type: 2}
+  - {fileID: 11400000, guid: 0ff2373800d485247bc7197192d044de, type: 2}
+  - {fileID: 11400000, guid: 0a9081ef3f83ad94eaf553d1194c0c9b, type: 2}
+  - {fileID: 11400000, guid: ea67ec1330ca2e740b4316e5ebc0ea42, type: 2}
+  - {fileID: 11400000, guid: 80f024dd55ceafa4d81b2f52785f20fc, type: 2}
+  - {fileID: 11400000, guid: 0815cb1a707fc4a439d655c47f6bf457, type: 2}
+  - {fileID: 11400000, guid: dde508dfed8054340883c30308a6e957, type: 2}
+  - {fileID: 11400000, guid: 85a49af95d0c7a042bdfd8f1b67d473b, type: 2}
+  - {fileID: 11400000, guid: 99e4982eae99b5c45ba1f53786ff1892, type: 2}
+  - {fileID: 11400000, guid: 4a6b394581640ad4c829a6c507ae75de, type: 2}
+  - {fileID: 11400000, guid: dc993230d77d904409b7fb395fb932e4, type: 2}
+  - {fileID: 11400000, guid: e528304426dc96c42b2580cd1d3a969c, type: 2}
+  - {fileID: 11400000, guid: 4a41de968572583458d96659479adb9f, type: 2}
+  - {fileID: 11400000, guid: 47a0e2741b0144e479da61e3837f999d, type: 2}
+  - {fileID: 11400000, guid: 8a1dcdf211896c24591b43df39d26a0c, type: 2}
+  - {fileID: 11400000, guid: 60864d86f1fda8d46ac16d478b8762a7, type: 2}
+  - {fileID: 11400000, guid: 1471e85d632812a47bc74b5501fc8425, type: 2}
+  softLit: {fileID: 4800000, guid: c9f1b40c686a2ee4384fc5cdfaab7b75, type: 3}
+  hazard: {fileID: 4800000, guid: c2c833053b0dd714d9806eb6fd29880c, type: 3}
+  sky: {fileID: 4800000, guid: a2a469275c7ff294f901eff07075cc4b, type: 3}
+  particle: {fileID: 4800000, guid: bfdd265bb43947743b94d3337aaaf122, type: 3}
+  fresnel: {fileID: 4800000, guid: c782c0b9b5e6e8b49a06d93a187a5025, type: 3}
+  headingFont: {fileID: 11400000, guid: 07268b7eadee02c4e950d02d51f9e960, type: 2}
+  bodyFont: {fileID: 11400000, guid: 07268b7eadee02c4e950d02d51f9e960, type: 2}
