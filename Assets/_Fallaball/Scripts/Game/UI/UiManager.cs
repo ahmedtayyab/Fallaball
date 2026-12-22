@@ -13,6 +13,7 @@ namespace Fallaball.Game
     public sealed partial class UiManager : MonoBehaviour
     {
         public event Action PlayClicked, PauseClicked, ResumeClicked, RestartClicked, HomeClicked, StoreClicked, SettingsClicked, BackClicked;
+        public event Action NotificationsEnabled;
         public event Action<BallDefinition> BallActionClicked;
         public event Action SettingsChanged;
 
@@ -71,11 +72,11 @@ namespace Fallaball.Game
             cgo.transform.SetParent(transform, false);
             _canvas = cgo.GetComponent<Canvas>(); _canvas.renderMode = RenderMode.ScreenSpaceOverlay; _canvas.sortingOrder = 10;
             var scaler = cgo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1080, 1920); scaler.matchWidthOrHeight = 0.5f;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1080, 1920); scaler.matchWidthOrHeight = Screen.width * 1920f < Screen.height * 1080f ? 0f : 0.5f; // tall phones: never narrower than the 1080 layout
 
             _safe = _kit.Rect("SafeArea", cgo.transform); UiKit.Stretch(_safe);
 
-            BuildSplash(); BuildHud(); BuildMenu(); BuildRanks(); BuildProfile(); BuildDaily(); BuildPause(); BuildResults(); BuildStore(); BuildSettings(); BuildTutorial();
+            BuildSplash(); BuildHud(); BuildMenu(); BuildRanks(); BuildProfile(); BuildAccount(); BuildDaily(); BuildPause(); BuildResults(); BuildStore(); BuildSettings(); BuildTutorial();
             ApplySafeArea();
         }
 
@@ -182,7 +183,7 @@ namespace Fallaball.Game
         private void BuildSplash()
         {
             var s = NewScreen("Splash");
-            var bg = _kit.Panel(s, "Bg", MaterialLibrary.Hex("#0C0E11"), false); UiKit.Stretch(bg.rectTransform); bg.raycastTarget = true;
+            var bg = _kit.Panel(s, "Bg", MaterialLibrary.Hex("#0C0E11"), false); UiKit.FullBleed(bg.rectTransform); bg.raycastTarget = true;
             // Nexivologics brand: Facet mark + wordmark (public/brand SVGs rendered to PNG), colours #FF5A1F / #ECEEF1 on #0C0E11.
             var wideTex = Resources.Load<Texture2D>("CompanyLogoWide");
             var by = _kit.Text(s, "BUILT BY", 36, new Color(0.93f, 0.94f, 0.95f, 0.6f));
@@ -420,7 +421,7 @@ namespace Fallaball.Game
             MenuButton(s, "SETTINGS", IconKind.Gear, Lilac, LilacDark, 345, () => SettingsClicked?.Invoke());
             var lvlBtn = lvl.gameObject.AddComponent<PressableButton>(); lvl.GetComponent<Image>().raycastTarget = true;
             lvlBtn.OnClick = () => ProfileClicked?.Invoke(); lvlBtn.OnClickSound = () => _kit.ClickSound?.Invoke();
-            var brand = _kit.Text(s, "A NEXIVOLOGICS GAME", 26, new Color(1f, 1f, 1f, 0.7f), name: "Brand");
+            var brand = _kit.Text(s, "A NEXIVOLOGICS GAME  ·  v" + Application.version, 26, new Color(1f, 1f, 1f, 0.7f), name: "Brand");
             UiKit.Place(brand.rectTransform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 24), new Vector2(700, 36));
             _menuRank = _kit.Text(s, "", 36, Color.white, TextAlignmentOptions.MidlineLeft, name: "RankName");
             UiKit.Place(_menuRank.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(46, -138), new Vector2(500, 50)); AddShadow(_menuRank);
@@ -457,7 +458,7 @@ namespace Fallaball.Game
         private void BuildPause()
         {
             var s = NewScreen("Pause");
-            var scrim = _kit.Panel(s, "Scrim", Pal.Scrim, false); UiKit.Stretch(scrim.rectTransform); scrim.raycastTarget = true;
+            var scrim = _kit.Panel(s, "Scrim", Pal.Scrim, false); UiKit.FullBleed(scrim.rectTransform); scrim.raycastTarget = true;
             var panel = _kit.Panel(s, "Panel", new Color(0.07f, 0.14f, 0.38f, 0.96f)); UiKit.Ink(panel, 4f);
             UiKit.Place(panel.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 40), new Vector2(820, 900));
             var t = _kit.Text(panel.rectTransform, "PAUSED", 100, Color.white);
@@ -474,7 +475,7 @@ namespace Fallaball.Game
         private void BuildResults()
         {
             var s = NewScreen("Results");
-            var scrim = _kit.Panel(s, "Scrim", Pal.Scrim, false); UiKit.Stretch(scrim.rectTransform); scrim.raycastTarget = true;
+            var scrim = _kit.Panel(s, "Scrim", Pal.Scrim, false); UiKit.FullBleed(scrim.rectTransform); scrim.raycastTarget = true;
             var panel = _kit.Panel(s, "Panel", new Color(0.07f, 0.14f, 0.38f, 0.96f)); UiKit.Ink(panel, 4f);
             UiKit.Place(panel.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 40), new Vector2(900, 1260));
             _resTitle = _kit.Text(panel.rectTransform, "GAME OVER", 88, Color.white);
@@ -539,7 +540,7 @@ namespace Fallaball.Game
         private void BuildStore()
         {
             var s = NewScreen("Store");
-            var bg = _kit.Panel(s, "Bg", new Color(0.93f, 0.92f, 1f, 0.97f), false); UiKit.Stretch(bg.rectTransform); bg.raycastTarget = true;
+            var bg = _kit.Panel(s, "Bg", new Color(0.93f, 0.92f, 1f, 0.97f), false); UiKit.FullBleed(bg.rectTransform); bg.raycastTarget = true;
             var title = _kit.Text(s, "BALL STORE", 60, Pal.Ink);
             UiKit.Place(title.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -60), new Vector2(800, 120));
             var back = _kit.RoundIconButton(s, IconKind.Back, 110, Lilac, LilacDark, () => BackClicked?.Invoke());
@@ -637,7 +638,7 @@ namespace Fallaball.Game
         private void BuildSettings()
         {
             var s = NewScreen("Settings");
-            var bg = _kit.Panel(s, "Bg", new Color(0.93f, 0.92f, 1f, 0.97f), false); UiKit.Stretch(bg.rectTransform); bg.raycastTarget = true;
+            var bg = _kit.Panel(s, "Bg", new Color(0.93f, 0.92f, 1f, 0.97f), false); UiKit.FullBleed(bg.rectTransform); bg.raycastTarget = true;
             var title = _kit.Text(s, "SETTINGS", 90, Pal.Ink);
             UiKit.Place(title.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -60), new Vector2(800, 120));
             var back = _kit.RoundIconButton(s, IconKind.Back, 110, Lilac, LilacDark, () => BackClicked?.Invoke());
@@ -653,6 +654,7 @@ namespace Fallaball.Game
             SettingRow(s, "Vibration", ref y, p => (RectTransform)_kit.Toggle(p, "Haptics", st.haptics, v => { st.haptics = v; SettingsChanged?.Invoke(); }).transform);
             SettingRow(s, "Reduce effects", ref y, p => (RectTransform)_kit.Toggle(p, "ReduceFx", st.reduceEffects, v => { st.reduceEffects = v; SettingsChanged?.Invoke(); }).transform);
             SettingRow(s, "Reduce screen shake", ref y, p => (RectTransform)_kit.Toggle(p, "ReduceShake", st.reduceShake, v => { st.reduceShake = v; SettingsChanged?.Invoke(); }).transform);
+            SettingRow(s, "Notifications", ref y, p => (RectTransform)_kit.Toggle(p, "Notify", st.notifications, v => { st.notifications = v; SettingsChanged?.Invoke(); if (v) NotificationsEnabled?.Invoke(); }).transform);
             SettingRow(s, "Graphics quality", ref y, p =>
             {
                 var b = _kit.Button(p, TierName(st.graphicsTier), new Vector2(260, 90), Pal.Teal, Pal.TealDark, Color.white, null, 40);
@@ -667,7 +669,7 @@ namespace Fallaball.Game
                 b.OnClick = () => { st.targetFps = st.targetFps == 60 ? 30 : 60; _fpsLabel.text = st.targetFps + " FPS"; SettingsChanged?.Invoke(); };
                 return (RectTransform)b.transform;
             });
-            var info = _kit.Text(s, "Works fully offline. No ads, no tracking.", 34, Pal.InkSoft, TextAlignmentOptions.Center, false);
+            var info = _kit.Text(s, "Version " + Application.version, 34, Pal.InkSoft, TextAlignmentOptions.Center, false);
             UiKit.Place(info.rectTransform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 90), new Vector2(980, 60));
         }
 

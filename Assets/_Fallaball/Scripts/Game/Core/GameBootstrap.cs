@@ -14,7 +14,7 @@ namespace Fallaball.Game
     /// so the object graph is explicit and easy to read top-to-bottom. It also hosts the top-level flow (menu / run / results / store).
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public sealed class GameBootstrap : MonoBehaviour
+    public sealed partial class GameBootstrap : MonoBehaviour
     {
         private GameConfig _cfg;
         private SaveService _saveService;
@@ -98,6 +98,7 @@ namespace Fallaball.Game
             _ui.Build(_cfg, _save, () => _audio.Play(Sfx.Click)); _ui.Stage = new BallPreviewStage(_mats, _camera.Camera);
             WireUi();
             WireSocial();
+            WireAccount();
 
             _perf = new PerformanceMonitor();
             _perf.SustainedSlow += OnSustainedSlow;
@@ -122,6 +123,9 @@ namespace Fallaball.Game
             _ui.Show("Splash");
             StartCoroutine(SplashThenMenu());
             CheckSeasonReward();
+            CheckForUpdate();
+            _online.SyncBest(ok => { if (ok) { _save.bestSynced = true; _saveService.Save(); } });
+            Notifications.Sync(_save, _online, Today);
 
             if (_saveService.RecoveredFromCorruption) Debug.LogWarning("Fallaball: save file was damaged; recovered from backup/defaults.");
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -143,15 +147,29 @@ namespace Fallaball.Game
 
         private void WireSocial()
         {
-            _ui.RanksClicked += () => OpenRanks(true);
-            _ui.BoardSelected += w => OpenRanks(w);
+            _ui.RanksClicked += () => OpenRanks(true, false);
+            _ui.BoardSelected += w => OpenRanks(w, _ui.FriendsBoardSelected);
+            _ui.ScopeSelected += f => OpenRanks(_ui.WeeklyBoardSelected, f);
+            _ui.NotificationsEnabled += () => { Notifications.AskPermissionOnce(_save); _saveService.Save(); };
+            _ui.CopyFriendCodeClicked += () =>
+            {
+                if (string.IsNullOrEmpty(_friendCode)) return;
+                GUIUtility.systemCopyBuffer = _friendCode; _ui.Toast("Friend code copied", Pal.Teal);
+            };
+            _ui.AddFriendSubmitted += OnAddFriend;
+            _ui.RemoveFriendClicked += id => _online.RemoveFriend(id, ok =>
+            {
+                if (!ok) { _ui.Toast("Could not remove friend", Pal.Coral); return; }
+                _friendIds.Remove(id); _ui.Toast("Friend removed", Pal.Teal);
+                if (_ui.Current == "Profile") OpenRanks(_ui.WeeklyBoardSelected, _ui.FriendsBoardSelected);
+            });
             _ui.DailyClicked += OpenDaily;
             _ui.ProfileClicked += () => { _profileFrom = "Menu"; ShowMyProfile(); };
             _ui.PlayerClicked += OnPlayerClicked;
             _ui.ClaimDailyClicked += () =>
             {
                 int coins = DailyRewards.Claim(_save, Today);
-                if (coins > 0) { _audio.Play(Sfx.Buy); _ui.Toast("+" + coins + " coins", Pal.Sun); _saveService.Save(); }
+                if (coins > 0) { _audio.Play(Sfx.Buy); _ui.Toast("+" + coins + " coins", Pal.Sun); Notifications.AskPermissionOnce(_save); _saveService.Save(); }
                 _ui.ShowDaily(_save, Today);
             };
             _ui.ClaimMissionClicked += i =>
@@ -160,7 +178,13 @@ namespace Fallaball.Game
                 if (coins > 0) { _audio.Play(Sfx.Buy); _saveService.Save(); }
                 _ui.ShowDaily(_save, Today);
             };
-            _ui.CopyRecoveryClicked += () => { GUIUtility.systemCopyBuffer = _online.RecoveryCode; _ui.Toast("Recovery code copied", Pal.Teal); };
+            _ui.ProfileAccountClicked += () =>
+            {
+                if (_save.googleLinked) { AskLogOut(); return; }
+                if (_online.GoogleAvailable) { _online.StartGoogleSignIn(); return; }
+                CopyPlayerId();
+            };
+            _ui.CopyIdClicked += CopyPlayerId;
             _ui.RenameSubmitted += name =>
             {
                 name = (name ?? "").Trim();
@@ -173,11 +197,17 @@ namespace Fallaball.Game
             };
         }
 
+        private void CopyPlayerId()
+        {
+            if (string.IsNullOrEmpty(_friendCode)) return;
+            GUIUtility.systemCopyBuffer = _friendCode; _ui.Toast("Player ID copied", Pal.Teal);
+        }
+
         private void OnBack()
         {
             switch (_ui.Current)
             {
-                case "Profile": if (_profileFrom == "Ranks") OpenRanks(_ui.WeeklyBoardSelected); else GoToMenu(); break;
+                case "Profile": if (_profileFrom == "Ranks") OpenRanks(_ui.WeeklyBoardSelected, _ui.FriendsBoardSelected); else GoToMenu(); break;
                 case "Store": case "Settings": if (_previousScreen == "Results") _ui.Show("Results"); else GoToMenu(); break;
                 default: GoToMenu(); break;
             }
@@ -191,31 +221,89 @@ namespace Fallaball.Game
             total_runs = _save.totalRuns, equipped_ball = _save.equippedBall, owned_balls = _save.ownedBalls.ToArray()
         };
 
-        private void ShowMyProfile() => _ui.ShowProfile(MyProfile(), true, null);
-
-        private void OpenRanks(bool weekly)
+        private void ShowMyProfile()
         {
-            _ui.OpenRanks(weekly);
+            bool google = _online.GoogleAvailable && !_save.googleLinked;
+            _ui.SetProfileAccount(_friendCode, google, _save.googleLinked);
+            _ui.ShowProfile(MyProfile(), true, null);
+            if (string.IsNullOrEmpty(_friendCode) && _online.Configured)
+                _online.FetchFriendCode(code => { _friendCode = code; _ui.SetProfileAccount(code, google, _save.googleLinked); });
+        }
+
+        private string _friendCode;
+        private readonly System.Collections.Generic.HashSet<string> _friendIds = new System.Collections.Generic.HashSet<string>();
+        private int _ranksRequest;
+
+        private void OpenRanks(bool weekly, bool friends)
+        {
+            _ui.OpenRanks(weekly, friends);
+            _ui.SetFriendCode(_friendCode);
+            int request = ++_ranksRequest; // a slow reply for a tab the player has left must not overwrite the current one
+            bool Stale() => request != _ranksRequest || _ui.Current != "Ranks";
             string myLine = "You: " + Ranks.NameOf(_save.bestScore) + "  ·  best " + _save.bestScore.ToString("N0");
             if (!_online.Configured)
             {
                 _ui.PopulateRanks(null, _save.playerId, "The online leaderboard isn't connected yet.\nKeep playing: your rank tier and best score are saved and will be submitted once it goes live.", myLine);
                 return;
             }
-            _online.FetchTop(weekly, 50, entries =>
+            const string unreachable = "Can't reach the leaderboard.\nCheck your connection.";
+            if (friends)
             {
-                if (_ui.Current != "Ranks") return;
-                _ui.PopulateRanks(entries, _save.playerId, "Can't reach the leaderboard.\nCheck your connection.", myLine);
-                if (entries != null) _online.FetchMyRank(weekly, rank => { if (_ui.Current == "Ranks" && rank > 0) _ui.PopulateRanks(entries, _save.playerId, "", "YOUR RANK #" + rank + "  ·  " + Ranks.NameOf(_save.bestScore)); });
-            });
+                if (string.IsNullOrEmpty(_friendCode))
+                    _online.FetchFriendCode(code => { _friendCode = code; _ui.SetFriendCode(code); });
+                _online.FetchFriendsTop(weekly, entries =>
+                {
+                    if (Stale()) return;
+                    string line = myLine;
+                    if (entries != null)
+                    {
+                        _friendIds.Clear();
+                        foreach (var e in entries)
+                        {
+                            if (e.id == _save.playerId) line = "#" + e.rank + " AMONG FRIENDS  ·  " + Ranks.NameOf(_save.bestScore);
+                            else _friendIds.Add(e.id);
+                        }
+                        if (_friendIds.Count == 0) line = "Share your code to add friends";
+                    }
+                    _ui.PopulateRanks(entries, _save.playerId, unreachable, line);
+                });
+            }
+            else
+            {
+                _online.FetchTop(weekly, 50, entries =>
+                {
+                    if (Stale()) return;
+                    _ui.PopulateRanks(entries, _save.playerId, unreachable, myLine);
+                    if (entries != null) _online.FetchMyRank(weekly, rank => { if (!Stale() && rank > 0) _ui.PopulateRanks(entries, _save.playerId, "", "YOUR RANK #" + rank + "  ·  " + Ranks.NameOf(_save.bestScore)); });
+                });
+            }
             CheckSeasonReward();
+        }
+
+        private void OnAddFriend(string code)
+        {
+            code = (code ?? "").Trim().ToUpperInvariant();
+            if (!_online.Configured) { _ui.Toast("Leaderboard not connected yet", Pal.Coral); return; }
+            if (code.Length != 8) { _ui.Toast("Codes are 8 characters", Pal.Coral); return; }
+            _online.AddFriend(code, (ok, info) =>
+            {
+                if (ok)
+                {
+                    _ui.ClearFriendInput(); _ui.Toast(info + " added!", Pal.Teal);
+                    Notifications.AskPermissionOnce(_save); _saveService.Save();
+                    if (_ui.Current == "Ranks") OpenRanks(_ui.WeeklyBoardSelected, true);
+                    return;
+                }
+                _ui.Toast(info == "not_found" ? "No player has that code" : info == "self" ? "That's your own code" :
+                          info == "already" ? "Already friends" : info == "full" ? "Friend list is full" : "Could not add friend", Pal.Coral);
+            });
         }
 
         private void OnPlayerClicked(string id)
         {
             _profileFrom = "Ranks";
             if (id == _save.playerId) { ShowMyProfile(); return; }
-            _online.FetchProfile(id, p => { if (p != null) _ui.ShowProfile(p, false, null); else _ui.Toast("Profile unavailable", Pal.Coral); });
+            _online.FetchProfile(id, p => { if (p != null) _ui.ShowProfile(p, false, null, _friendIds.Contains(p.id)); else _ui.Toast("Profile unavailable", Pal.Coral); });
         }
 
         /// <summary>Weekly prizes: when a new week starts, last week's final rank decides the exclusive skin + coin bonus (claimed once per week).</summary>
@@ -272,7 +360,7 @@ namespace Fallaball.Game
             _ui.BackClicked += OnBack;
             _ui.BallActionClicked += OnBallAction;
             _ui.SeasonInfoClicked += ShowSeasonInfo;
-            _ui.SettingsChanged += () => { ApplySettings(); _saveService.Save(); };
+            _ui.SettingsChanged += () => { ApplySettings(); _saveService.Save(); Notifications.Sync(_save, _online, Today); };
         }
 
         // ------------------------------------------------------------------ flow
@@ -328,6 +416,7 @@ namespace Fallaball.Game
             _save.coins += r.CoinsEarned;
             _save.totalPowerUps += r.PowerUpsCollected;
             Missions.Report(_save, Today, r);
+            _save.lastRunUtcTicks = DateTime.UtcNow.Ticks;
             _save.totalRuns++; _save.totalCoinsCollected += r.CoinsCollected;
             _save.bestDepth = Mathf.Max(_save.bestDepth, r.DepthMeters);
             _save.bestScore = Mathf.Max(_save.bestScore, r.Score);
@@ -344,6 +433,7 @@ namespace Fallaball.Game
             if (tierAfter > tierBefore) _ui.SetResultsRank("RANK UP!  " + Ranks.Names[tierAfter].ToUpper(), Pal.Orange);
             else _ui.SetResultsRank(Ranks.NameOf(_save.bestScore) + "  ·  " + _save.bestScore.ToString("N0") + " / " + Ranks.NextThreshold(_save.bestScore).ToString("N0"), new Color(0.72f, 0.8f, 1f));
             _online.SubmitRun(r, _run.RunTime, _save.level);
+            _online.UploadSave();
             _previousScreen = "Results";
             if (progress.LevelsGained > 0) { _audio.Play(Sfx.LevelUp); _audio.Say(Voice.LevelUp); }
             else if (newBest) _audio.Say(Voice.NewBest);
@@ -375,14 +465,67 @@ namespace Fallaball.Game
                 case "Hud": PauseRun(); break;
                 case "Pause": ResumeRun(); break;
                 case "Store": case "Settings": GoToMenu(); break;
+                case "Ranks": case "Profile": OnBack(); break;
                 case "Results": GoToMenu(); break;
+                case "Account": break; // needs a choice
             }
         }
 
         private void OnApplicationPause(bool paused)
         {
             if (paused && _run != null && _run.State == RunState.Playing && !_run.AttractMode) PauseRun();
-            if (paused && _saveService != null) _saveService.Save();
+            if (paused && _saveService != null) { _saveService.Save(); if (_online != null) _online.UploadSave(); }
+            if (_online != null) Notifications.Sync(_save, _online, Today);
+            if (!paused && _online != null && Time.realtimeSinceStartup - _updateCheckedAt > 6 * 3600f) CheckForUpdate();
+        }
+
+        // ------------------------------------------------------------------ updates
+
+        private ReleaseInfo _release;
+        private UpdateKind _updateKind;
+        private float _updateCheckedAt;
+
+        private void CheckForUpdate()
+        {
+            _updateCheckedAt = Time.realtimeSinceStartup;
+            if (!_online.Configured) return;
+            _online.FetchRelease(Application.platform == RuntimePlatform.Android ? "android" : "windows", release =>
+            {
+                var kind = UpdatePolicy.Decide(Application.version, release);
+                if (kind == UpdateKind.None || UpdateUrl(release) == null) return;
+                bool alreadyWaiting = _updateKind != UpdateKind.None;
+                _release = release; _updateKind = kind;
+                if (!alreadyWaiting) StartCoroutine(ShowUpdateWhenIdle());
+            });
+        }
+
+        /// <summary>Where UPDATE goes: the announced link, or the game's own Play Store page for Play installs.</summary>
+        private static string UpdateUrl(ReleaseInfo release)
+        {
+            var url = release.url ?? "";
+            if (url.StartsWith("https://") || url.StartsWith("market://")) return url;
+            return Application.platform == RuntimePlatform.Android && Application.installerName == "com.android.vending" ? "market://details?id=" + Application.identifier : null;
+        }
+
+        /// <summary>Waits for a calm moment (menu, nothing else popped up). A required update comes back until it is installed.</summary>
+        private System.Collections.IEnumerator ShowUpdateWhenIdle()
+        {
+            var wait = new WaitForSecondsRealtime(0.5f);
+            while (_updateKind != UpdateKind.None)
+            {
+                yield return wait;
+                if (_ui.PopupVisible || (_ui.Current != "Menu" && _ui.Current != "Daily")) continue;
+                bool required = _updateKind == UpdateKind.Required;
+                string url = UpdateUrl(_release);
+                _ui.ShowPopup(new PopupSpec
+                {
+                    Badge = "VERSION " + _release.latest, Title = required ? "UPDATE NEEDED" : "NEW UPDATE!", Accent = Pal.Teal, Celebrate = !required,
+                    Body = string.IsNullOrEmpty(_release.notes) ? "A new version of Fallaball is ready." : _release.notes,
+                    PrimaryLabel = "UPDATE", Primary = () => Application.OpenURL(url),
+                    SecondaryLabel = required ? null : "LATER"
+                });
+                if (!required) _updateKind = UpdateKind.None;
+            }
         }
 
         private int _coinBurst; private float _nextCoinFloat;

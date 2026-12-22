@@ -9,14 +9,14 @@ namespace Fallaball.Game
 {
     [Serializable] public sealed class OnlineConfig { public string url; public string key; }
     [Serializable] internal sealed class EntryList { public LeaderboardEntry[] items; }
-    [Serializable] internal sealed class OkResult { public bool ok; public string error; }
+    [Serializable] internal sealed class OkResult { public bool ok; public string error; public string code; public string name; }
 
     /// <summary>
     /// Talks to the Supabase backend (backend/supabase_schema.sql) through its RPC functions. Offline-first: when no
     /// Resources/OnlineConfig.json exists, or the network fails, every call reports "unavailable" and the game keeps working.
     /// Identity is an anonymous device-bound (id, secret) pair, shown to the player as a recovery code.
     /// </summary>
-    public sealed class OnlineService : MonoBehaviour
+    public sealed partial class OnlineService : MonoBehaviour
     {
         private OnlineConfig _cfg;
         private SaveData _save;
@@ -30,13 +30,26 @@ namespace Fallaball.Game
             _save = save;
             var ta = Resources.Load<TextAsset>("OnlineConfig");
             if (ta != null) { try { _cfg = JsonUtility.FromJson<OnlineConfig>(ta.text); } catch (Exception) { _cfg = null; } }
+            EnsureIdentity();
+        }
+
+        private void EnsureIdentity()
+        {
             if (string.IsNullOrEmpty(_save.playerId)) { _save.playerId = Guid.NewGuid().ToString(); _save.playerSecret = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"); }
             if (string.IsNullOrEmpty(_save.playerName)) _save.playerName = "Player" + UnityEngine.Random.Range(1000, 9999);
         }
 
-        public string RecoveryCode => _save.playerId + ":" + _save.playerSecret;
+        /// <summary>After a log out: this device becomes a new, not yet registered guest.</summary>
+        public void StartNewGuest()
+        {
+            EnsureIdentity();
+            _registered = false;
+        }
 
-        private IEnumerator Rpc(string fn, string jsonBody, Action<string> done)
+        /// <summary>This device now plays as another, already registered player (Google restore).</summary>
+        public void OnIdentityChanged() => _registered = true;
+
+        private IEnumerator Rpc(string fn, string jsonBody, Action<string> done, string userToken = null)
         {
             if (!Configured) { LastError = "offline"; done(null); yield break; }
             using (var req = new UnityWebRequest(_cfg.url.TrimEnd('/') + "/rest/v1/rpc/" + fn, "POST"))
@@ -45,7 +58,7 @@ namespace Fallaball.Game
                 req.downloadHandler = new DownloadHandlerBuffer();
                 req.SetRequestHeader("Content-Type", "application/json");
                 req.SetRequestHeader("apikey", _cfg.key);
-                req.SetRequestHeader("Authorization", "Bearer " + _cfg.key);
+                req.SetRequestHeader("Authorization", "Bearer " + (userToken ?? _cfg.key));
                 req.timeout = 8;
                 yield return req.SendWebRequest();
                 if (req.result != UnityWebRequest.Result.Success) { LastError = req.error; done(null); yield break; }
@@ -86,9 +99,7 @@ namespace Fallaball.Game
             bool ok = false;
             yield return EnsureRegistered(v => ok = v);
             if (!ok) { done?.Invoke(false); yield break; }
-            var owned = new StringBuilder("[");
-            for (int i = 0; i < _save.ownedBalls.Count; i++) { if (i > 0) owned.Append(','); owned.Append('"').Append(Escape(_save.ownedBalls[i])).Append('"'); }
-            owned.Append(']');
+            var owned = OwnedJson();
             string body = "{\"p_id\":\"" + _save.playerId + "\",\"p_secret\":\"" + _save.playerSecret + "\",\"p_score\":" + r.Score + ",\"p_depth\":" + r.DepthMeters +
                           ",\"p_coins\":" + r.CoinsCollected + ",\"p_seconds\":" + seconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture) +
                           ",\"p_ball\":\"" + Escape(_save.equippedBall) + "\",\"p_level\":" + level + ",\"p_owned\":" + owned + ",\"p_runs\":" + _save.totalRuns + "}";
@@ -96,6 +107,22 @@ namespace Fallaball.Game
             yield return Rpc("fb_submit", body, t => text = t);
             var res = text == null ? null : JsonUtility.FromJson<OkResult>(text);
             done?.Invoke(res != null && res.ok);
+        }
+
+        private string OwnedJson()
+        {
+            var owned = new StringBuilder("[");
+            for (int i = 0; i < _save.ownedBalls.Count; i++) { if (i > 0) owned.Append(','); owned.Append('"').Append(Escape(_save.ownedBalls[i])).Append('"'); }
+            return owned.Append(']').ToString();
+        }
+
+        /// <summary>Sends the best this player had before going online, once. A failure is retried on the next launch.</summary>
+        public void SyncBest(Action<bool> done)
+        {
+            if (!Configured || _save.bestSynced || _save.totalRuns < 1) return;
+            string extra = ",\"p_score\":" + _save.bestScore + ",\"p_depth\":" + _save.bestDepth + ",\"p_level\":" + _save.level +
+                           ",\"p_ball\":\"" + Escape(_save.equippedBall) + "\",\"p_owned\":" + OwnedJson() + ",\"p_runs\":" + _save.totalRuns;
+            StartCoroutine(FriendCall("fb_sync_best", extra, r => done(r != null && r.ok)));
         }
 
         public void FetchTop(bool weekly, int count, Action<LeaderboardEntry[]> done) => StartCoroutine(TopRoutine(weekly, count, done));
@@ -140,6 +167,55 @@ namespace Fallaball.Game
             int rank = -1;
             done(key.Trim('"'), rankText != null && int.TryParse(rankText.Trim(), out rank) ? rank : -1);
         }
+
+        // ------------------------------------------------------------------ friends
+
+        private string Auth => "\"p_id\":\"" + _save.playerId + "\",\"p_secret\":\"" + _save.playerSecret + "\"";
+
+        /// <summary>Calls a friend function after making sure this player exists on the server. null = unreachable.</summary>
+        private IEnumerator AuthedRpc(string fn, string extraJson, Action<string> done)
+        {
+            bool ok = false; yield return EnsureRegistered(v => ok = v);
+            if (!ok) { done(null); yield break; }
+            yield return Rpc(fn, "{" + Auth + extraJson + "}", done);
+        }
+
+        private IEnumerator FriendCall(string fn, string extraJson, Action<OkResult> done)
+        {
+            string text = null;
+            yield return AuthedRpc(fn, extraJson, t => text = t);
+            done(text == null ? null : JsonUtility.FromJson<OkResult>(text));
+        }
+
+        public void FetchFriendCode(Action<string> done) =>
+            StartCoroutine(FriendCall("fb_friend_code", "", r => done(r != null && r.ok ? r.code : null)));
+
+        /// <param name="done">(success, friend's name or error code; null error = unreachable)</param>
+        public void AddFriend(string code, Action<bool, string> done) =>
+            StartCoroutine(FriendCall("fb_add_friend", ",\"p_code\":\"" + Escape(code) + "\"", r => done(r != null && r.ok, r == null ? null : r.ok ? r.name : r.error)));
+
+        public void RemoveFriend(string friendId, Action<bool> done) =>
+            StartCoroutine(FriendCall("fb_remove_friend", ",\"p_friend\":\"" + Escape(friendId) + "\"", r => done(r != null && r.ok)));
+
+        public void FetchFriendsTop(bool weekly, Action<LeaderboardEntry[]> done) =>
+            StartCoroutine(AuthedRpc("fb_friends_top", ",\"p_board\":\"" + (weekly ? "weekly" : "alltime") + "\"", text =>
+            {
+                if (text == null) { done(null); return; }
+                var list = JsonUtility.FromJson<EntryList>("{\"items\":" + text + "}");
+                done(list?.items ?? new LeaderboardEntry[0]);
+            }));
+
+        // ------------------------------------------------------------------ updates
+
+        /// <param name="done">null when unreachable or nothing has been announced for this platform.</param>
+        public void FetchRelease(string platform, Action<ReleaseInfo> done) => StartCoroutine(Rpc("fb_latest", "{\"p_platform\":\"" + platform + "\"}", text =>
+        {
+            var r = string.IsNullOrEmpty(text) ? null : JsonUtility.FromJson<ReleaseInfo>(text);
+            done(r == null || string.IsNullOrEmpty(r.latest) ? null : r);
+        }));
+
+        /// <summary>Connection details the background notification job needs; null until the backend is configured.</summary>
+        public (string url, string key)? Endpoint => Configured ? (_cfg.url.TrimEnd('/'), _cfg.key) : ((string, string)?)null;
 
         public void Rename(string newName, Action<bool, string> done) => StartCoroutine(RenameRoutine(newName, done));
 

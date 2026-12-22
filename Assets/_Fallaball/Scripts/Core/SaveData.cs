@@ -19,6 +19,7 @@ namespace Fallaball.Core
         public float sensitivity = 1f;
         /// <summary>0 = Automatic, 1 = Low, 2 = High.</summary>
         public int graphicsTier;
+        public bool notifications = true;
         /// <summary>30 or 60 (120 only offered if the device sustains it).</summary>
         public int targetFps = 60;
     }
@@ -54,6 +55,13 @@ namespace Fallaball.Core
         public List<string> claimedSeasons = new List<string>();
         public List<string> achievements = new List<string>();
         public int totalPowerUps;
+        public long lastRunUtcTicks;
+        public bool askedNotifications;
+        public bool bestSynced;
+        public bool profileDone;
+        public bool googleLinked;
+        public bool signedOut; // logged out of Google here: the account's progress wins at the next sign-in
+        public string lastSeenVersion = "";
     }
 
     /// <summary>Upgrades older saves step by step. Add one case per version bump.</summary>

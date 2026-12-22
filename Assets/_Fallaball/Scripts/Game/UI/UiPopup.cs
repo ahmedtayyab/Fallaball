@@ -71,7 +71,7 @@ namespace Fallaball.Game
             _popupRoot.SetAsLastSibling(); _popupRoot.gameObject.SetActive(true);
             _popupAge = 0f; _popupClosing = false; _popupGroup.alpha = 0f;
 
-            var scrim = _kit.Panel(_popupRoot, "Scrim", new Color(0.03f, 0.06f, 0.2f, 0.72f), false); UiKit.Stretch(scrim.rectTransform); scrim.raycastTarget = true;
+            var scrim = _kit.Panel(_popupRoot, "Scrim", new Color(0.03f, 0.06f, 0.2f, 0.72f), false); UiKit.FullBleed(scrim.rectTransform); scrim.raycastTarget = true;
             float h = 900f;
             var card = _kit.Panel(_popupRoot, "Card", new Color(0.08f, 0.15f, 0.4f, 0.98f)); UiKit.Ink(card, 4.5f);
             UiKit.Place(card.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(900, h));
@@ -139,12 +139,12 @@ namespace Fallaball.Game
             card.rectTransform.sizeDelta = new Vector2(900, h);
             bool two = !string.IsNullOrEmpty(spec.SecondaryLabel);
             var primary = _kit.Button(card.rectTransform, spec.PrimaryLabel, new Vector2(two ? 400 : 560, 128), spec.Accent, spec.Accent * 0.7f, Color.white, () => ClosePopup(spec.Primary), 52);
-            UiKit.Place((RectTransform)primary.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(two ? 215 : 0, 50), new Vector2(two ? 400 : 560, 128));
+            UiKit.Place((RectTransform)primary.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(two ? 190 : 0, 50), new Vector2(two ? 400 : 560, 128));
             Stylize(primary.GetComponentInChildren<TextMeshProUGUI>(), Color.white, 0.2f);
             if (two)
             {
                 var sec = _kit.Button(card.rectTransform, spec.SecondaryLabel, new Vector2(300, 128), Lilac, LilacDark, Color.white, () => ClosePopup(spec.Secondary), 44);
-                UiKit.Place((RectTransform)sec.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(-300, 50), new Vector2(300, 128));
+                UiKit.Place((RectTransform)sec.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(-250, 50), new Vector2(300, 128));
             }
             _popupCard.localScale = Vector3.one * 0.5f;
             _audioPopup?.Invoke();

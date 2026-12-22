@@ -295,8 +295,8 @@ namespace Fallaball.EditorTools
                 PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Medium);
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan, UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
                 PlayerSettings.Android.useCustomKeystore = false; // debug keystore until the user creates a release one (see docs/07)
-                PlayerSettings.bundleVersion = "0.1.0";
-                PlayerSettings.Android.bundleVersionCode = 1;
+                PlayerSettings.bundleVersion = "0.2.0";
+                PlayerSettings.Android.bundleVersionCode = 2;
             }
             catch (Exception e) { Debug.LogWarning("Android player settings skipped: " + e.Message); }
         }

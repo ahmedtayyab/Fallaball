@@ -124,6 +124,8 @@ namespace Fallaball.Game
             _g.Ui.ShowPopup(new PopupSpec { Badge = "LOCKED  -  MYTHIC", Title = "BLACK HOLE", Ball = cfgBalls.FindBall("blackhole"), Accent = MaterialLibrary.Hex("#FF5A8A"), Body = "<b>Unlock requirements</b>\n<color=#FFD95A>Level: 8 / 30</color>\n<color=#FFD95A>Best depth (m): 1,073 / 4,000</color>\n<color=#FFD95A>Coins collected: 6,210 / 20,000</color>\nThen buy for <color=#FFD95A>150,000 coins</color>.", PrimaryLabel = "OK", SecondaryLabel = "TRY IT" });
             yield return new WaitForSecondsRealtime(1.0f); yield return Shot(dir, "02f_popup_mythic");
             yield return new WaitForSecondsRealtime(0.2f);
+            _g.Ui.ShowPopup(new PopupSpec { Badge = "VERSION 0.2.0", Title = "NEW UPDATE!", Accent = Pal.Teal, Celebrate = true, Body = "Friends leaderboards, notifications and fixes.", PrimaryLabel = "UPDATE", SecondaryLabel = "LATER" });
+            yield return new WaitForSecondsRealtime(0.8f); yield return Shot(dir, "02g_popup_update");
             _g.Ui.Show("Settings"); yield return new WaitForSecondsRealtime(0.6f);
             yield return Shot(dir, "03_settings");
 
@@ -135,7 +137,10 @@ namespace Fallaball.Game
             _g.Ui.OpenRanks(true); _g.Ui.PopulateRanks(sample, "x3", "", "YOUR RANK #4  ·  Gold");
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Shot(dir, "03b_ranks");
-            _g.Ui.ShowProfile(new PublicProfile { id = "x0", name = "Skylar", best_score = 24000, best_depth = 9000, level = 40, total_runs = 312, equipped_ball = "champion", owned_balls = new[] { "signature", "candy", "panda", "disco", "sunset", "champion", "podium" } }, false, null);
+            _g.Ui.OpenRanks(false, true); _g.Ui.SetFriendCode("A1B2C3D4"); _g.Ui.PopulateRanks(new[] { sample[0], sample[3], sample[6] }, "x3", "", "#2 AMONG FRIENDS  ·  Gold");
+            yield return new WaitForSecondsRealtime(0.7f);
+            yield return Shot(dir, "03b2_ranks_friends");
+            _g.Ui.ShowProfile(new PublicProfile { id = "x0", name = "Skylar", best_score = 24000, best_depth = 9000, level = 40, total_runs = 312, equipped_ball = "champion", owned_balls = new[] { "signature", "candy", "panda", "disco", "sunset", "champion", "podium" } }, false, null, true);
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Shot(dir, "03c_profile");
             _g.Ui.ShowProfile(new PublicProfile { id = "me", name = "Player1234", best_score = 2750, best_depth = 1500, level = 6, total_runs = 14, equipped_ball = "signature", owned_balls = new[] { "signature" } }, true, null);

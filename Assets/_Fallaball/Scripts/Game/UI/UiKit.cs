@@ -71,6 +71,9 @@ namespace Fallaball.Game
             return (RectTransform)go.transform;
         }
 
+        /// <summary>For backgrounds and scrims: reaches past the safe area so nothing shows beside a camera cutout.</summary>
+        public static void FullBleed(RectTransform r) => Stretch(r, -400, -400, -400, -400);
+
         public static void Stretch(RectTransform r, float l = 0, float b = 0, float rt = 0, float t = 0)
         {
             r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;

@@ -10,10 +10,11 @@ namespace Fallaball.Game
     /// <summary>Leaderboard, player profile and daily-rewards screens (second half of UiManager).</summary>
     public sealed partial class UiManager
     {
-        public event Action RanksClicked, DailyClicked, ProfileClicked, ClaimDailyClicked, CopyRecoveryClicked;
+        public event Action RanksClicked, DailyClicked, ProfileClicked, ClaimDailyClicked, ProfileAccountClicked, CopyIdClicked;
         public event Action<int> ClaimMissionClicked;
-        public event Action<bool> BoardSelected;
-        public event Action<string> PlayerClicked, RenameSubmitted;
+        public event Action<bool> BoardSelected, ScopeSelected;   // weekly? / friends only?
+        public event Action CopyFriendCodeClicked;
+        public event Action<string> PlayerClicked, RenameSubmitted, AddFriendSubmitted, RemoveFriendClicked;
 
         private readonly Dictionary<string, Texture2D> _skinTextures = new Dictionary<string, Texture2D>();
 
@@ -62,7 +63,7 @@ namespace Fallaball.Game
 
         private RectTransform ScreenHeader(RectTransform s, string title)
         {
-            var bg = _kit.Panel(s, "Bg", new Color(0.93f, 0.92f, 1f, 0.98f), false); UiKit.Stretch(bg.rectTransform); bg.raycastTarget = true;
+            var bg = _kit.Panel(s, "Bg", new Color(0.93f, 0.92f, 1f, 0.98f), false); UiKit.FullBleed(bg.rectTransform); bg.raycastTarget = true;
             var t = _kit.Text(s, title, 72, Pal.Ink);
             UiKit.Place(t.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -60), new Vector2(800, 120));
             var back = _kit.RoundIconButton(s, IconKind.Back, 110, Lilac, LilacDark, () => BackClicked?.Invoke());
@@ -75,28 +76,67 @@ namespace Fallaball.Game
         private TextMeshProUGUI _ranksStatus, _ranksReset, _myRankText;
         private RectTransform _ranksContent;
         private PressableButton _tabWeekly, _tabAll;
-        private bool _weeklyBoard = true;
+        private bool _weeklyBoard = true, _friendsOnly;
+        private PressableButton _tabGlobal, _tabFriends, _rewardsButton;
+        private RectTransform _ranksList, _friendTools;
+        private TextMeshProUGUI _friendCodeText;
+        private TMP_InputField _friendInput;
+        private const float ListTop = 555f, FriendsListTop = 790f;
 
         private void BuildRanks()
         {
             var s = NewScreen("Ranks");
             ScreenHeader(s, "LEADERBOARD");
-            _tabWeekly = _kit.Button(s, "WEEKLY", new Vector2(380, 100), Pal.Coral, Pal.CoralDark, Color.white, () => SelectBoard(true), 44);
-            UiKit.Place((RectTransform)_tabWeekly.transform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(-200, -200), new Vector2(380, 100));
-            _tabAll = _kit.Button(s, "ALL-TIME", new Vector2(380, 100), Lilac, LilacDark, Color.white, () => SelectBoard(false), 44);
-            UiKit.Place((RectTransform)_tabAll.transform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(200, -200), new Vector2(380, 100));
+            _tabGlobal = TabButton(s, "GLOBAL", new Vector2(-200, -200), () => SelectScope(false));
+            _tabFriends = TabButton(s, "FRIENDS", new Vector2(200, -200), () => SelectScope(true));
+            _tabWeekly = TabButton(s, "WEEKLY", new Vector2(-200, -310), () => SelectBoard(true));
+            _tabAll = TabButton(s, "ALL-TIME", new Vector2(200, -310), () => SelectBoard(false));
             _ranksReset = _kit.Text(s, "", 34, Pal.InkSoft, TextAlignmentOptions.Center, false);
-            UiKit.Place(_ranksReset.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -300), new Vector2(1000, 50));
-            var rewards = _kit.Button(s, "SEASON REWARDS  >", new Vector2(480, 72), Pal.Orange, MaterialLibrary.Hex("#D9741A"), Color.white, () => SeasonInfoClicked?.Invoke(), 36, IconKind.Trophy);
-            UiKit.Place((RectTransform)rewards.transform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -352), new Vector2(480, 72));
-            Stylize(rewards.GetComponentInChildren<TextMeshProUGUI>(), Color.white, 0.2f);
-            _ranksContent = ScrollList(s, "List", 30, 190, 30, 445, 14, out _);
+            UiKit.Place(_ranksReset.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -410), new Vector2(1000, 50));
+            _rewardsButton = _kit.Button(s, "SEASON REWARDS  >", new Vector2(480, 72), Pal.Orange, MaterialLibrary.Hex("#D9741A"), Color.white, () => SeasonInfoClicked?.Invoke(), 36, IconKind.Trophy);
+            UiKit.Place((RectTransform)_rewardsButton.transform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -462), new Vector2(480, 72));
+            Stylize(_rewardsButton.GetComponentInChildren<TextMeshProUGUI>(), Color.white, 0.2f);
+            BuildFriendTools(s);
+            _ranksContent = ScrollList(s, "List", 30, 190, 30, ListTop, 14, out var ranksScroll);
+            _ranksList = (RectTransform)ranksScroll.transform;
             _ranksStatus = _kit.Text(s, "", 40, Pal.InkSoft, TextAlignmentOptions.Center, false);
             _ranksStatus.textWrappingMode = TextWrappingModes.Normal;
-            UiKit.Place(_ranksStatus.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, 80), new Vector2(900, 200));
+            UiKit.Place(_ranksStatus.rectTransform, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, -80), new Vector2(900, 200));
             var me = _kit.Panel(s, "MyRank", Pal.Ink);
             UiKit.Place(me.rectTransform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(1000, 120));
             _myRankText = _kit.Text(me.rectTransform, "", 42, Color.white); UiKit.Stretch(_myRankText.rectTransform);
+        }
+
+        private PressableButton TabButton(Transform s, string label, Vector2 pos, Action onClick)
+        {
+            var b = _kit.Button(s, label, new Vector2(380, 90), Lilac, LilacDark, Color.white, onClick, 42);
+            UiKit.Place((RectTransform)b.transform, new Vector2(.5f, 1), new Vector2(.5f, 1), pos, new Vector2(380, 90));
+            return b;
+        }
+
+        private void BuildFriendTools(Transform s)
+        {
+            _friendTools = _kit.Rect("FriendTools", s);
+            UiKit.Place(_friendTools, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -550), new Vector2(1000, 230));
+            _friendCodeText = _kit.Text(_friendTools, "", 42, Pal.Ink, TextAlignmentOptions.MidlineLeft);
+            UiKit.Place(_friendCodeText.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -5), new Vector2(660, 90));
+            var copy = _kit.Button(_friendTools, "COPY", new Vector2(290, 90), Lilac, LilacDark, Color.white, () => CopyFriendCodeClicked?.Invoke(), 38);
+            UiKit.Place((RectTransform)copy.transform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-10, -5), new Vector2(290, 90));
+            _friendInput = BuildInput(_friendTools, Vector2.zero);
+            _friendInput.characterLimit = 8;
+            ((TextMeshProUGUI)_friendInput.placeholder).text = "Friend's code";
+            UiKit.Place((RectTransform)_friendInput.transform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(10, 15), new Vector2(660, 100));
+            var add = _kit.Button(_friendTools, "ADD", new Vector2(290, 100), Pal.Teal, Pal.TealDark, Color.white, () => AddFriendSubmitted?.Invoke(_friendInput.text), 42);
+            UiKit.Place((RectTransform)add.transform, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-10, 15), new Vector2(290, 100));
+        }
+
+        public void SetFriendCode(string code) => _friendCodeText.text = "Your code:  " + (string.IsNullOrEmpty(code) ? "…" : code);
+        public void ClearFriendInput() => _friendInput.text = "";
+
+        private void SelectScope(bool friends)
+        {
+            _friendsOnly = friends;
+            ScopeSelected?.Invoke(friends);
         }
 
         private void SelectBoard(bool weekly)
@@ -110,6 +150,8 @@ namespace Fallaball.Game
         {
             SetFace(_tabWeekly, _weeklyBoard ? Pal.Coral : Lilac, _weeklyBoard ? Pal.CoralDark : LilacDark);
             SetFace(_tabAll, !_weeklyBoard ? Pal.Coral : Lilac, !_weeklyBoard ? Pal.CoralDark : LilacDark);
+            SetFace(_tabGlobal, !_friendsOnly ? Pal.Teal : Lilac, !_friendsOnly ? Pal.TealDark : LilacDark);
+            SetFace(_tabFriends, _friendsOnly ? Pal.Teal : Lilac, _friendsOnly ? Pal.TealDark : LilacDark);
         }
 
         private static void SetFace(PressableButton b, Color face, Color shadow)
@@ -120,9 +162,14 @@ namespace Fallaball.Game
 
         public bool WeeklyBoardSelected => _weeklyBoard;
 
-        public void OpenRanks(bool weekly)
+        public bool FriendsBoardSelected => _friendsOnly;
+
+        public void OpenRanks(bool weekly, bool friends = false)
         {
-            _weeklyBoard = weekly; SetTabColors();
+            _weeklyBoard = weekly; _friendsOnly = friends; SetTabColors();
+            _friendTools.gameObject.SetActive(friends);
+            _rewardsButton.gameObject.SetActive(!friends);   // season prizes are decided on the global board
+            _ranksList.offsetMax = new Vector2(_ranksList.offsetMax.x, -(friends ? FriendsListTop : ListTop));
             var next = NextWeekStartUtc() - DateTime.UtcNow;
             _ranksReset.text = weekly ? $"Season resets in {(int)next.TotalDays}d {next.Hours}h" : "Best score ever";
             ClearChildren(_ranksContent); _ranksStatus.text = "Loading…"; _myRankText.text = "";
@@ -172,6 +219,8 @@ namespace Fallaball.Game
         private TextMeshProUGUI _profName, _profTier, _profStats, _profLibTitle;
         private RectTransform _profDiscHolder, _profLibrary, _profSelfTools;
         private TMP_InputField _nameInput;
+        private PressableButton _profRemove;
+        private string _profShownId;
         private Image _profTierFill;
 
         private void BuildProfile()
@@ -192,19 +241,26 @@ namespace Fallaball.Game
             UiKit.Place(_profStats.rectTransform, new Vector2(.5f, 1), new Vector2(.5f, 1), new Vector2(0, -625), new Vector2(980, 110));
             _profLibTitle = _kit.Text(s, "SKIN LIBRARY", 44, Pal.Ink, TextAlignmentOptions.MidlineLeft);
             UiKit.Place(_profLibTitle.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(50, -760), new Vector2(900, 60));
-            _profLibrary = ScrollList(s, "Library", 40, 350, 40, 830, 0, out _, true);
+            _profLibrary = ScrollList(s, "Library", 40, 390, 40, 830, 0, out _, true);
             var grid = _profLibrary.GetComponent<GridLayoutGroup>();
             grid.cellSize = new Vector2(150, 190); grid.spacing = new Vector2(18, 14); grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 5; grid.padding = new RectOffset(4, 4, 6, 20);
 
+            _profRemove = _kit.Button(s, "REMOVE FRIEND", new Vector2(500, 100), Pal.Coral, Pal.CoralDark, Color.white, () => RemoveFriendClicked?.Invoke(_profShownId), 38);
+            UiKit.Place((RectTransform)_profRemove.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 120), new Vector2(500, 100));
+
             _profSelfTools = _kit.Rect("SelfTools", s);
-            UiKit.Place(_profSelfTools, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(1000, 280));
-            _nameInput = BuildInput(_profSelfTools, new Vector2(0, 200));
-            var save = _kit.Button(_profSelfTools, "SAVE NAME", new Vector2(380, 100), Pal.Teal, Pal.TealDark, Color.white, () => RenameSubmitted?.Invoke(_nameInput.text), 40);
-            UiKit.Place((RectTransform)save.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(-300, 100), new Vector2(380, 100));
-            var copy = _kit.Button(_profSelfTools, "COPY RECOVERY CODE", new Vector2(500, 100), Lilac, LilacDark, Color.white, () => CopyRecoveryClicked?.Invoke(), 34);
-            UiKit.Place((RectTransform)copy.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(240, 100), new Vector2(500, 100));
-            var hint = _kit.Text(_profSelfTools, "Your recovery code restores this profile on a new phone.", 28, Pal.InkSoft, TextAlignmentOptions.Center, false);
-            UiKit.Place(hint.rectTransform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 20), new Vector2(1000, 40));
+            UiKit.Place(_profSelfTools, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(1000, 330));
+            _nameInput = BuildInput(_profSelfTools, new Vector2(0, 230));
+            var save = _kit.Button(_profSelfTools, "SAVE NAME", new Vector2(460, 100), Pal.Teal, Pal.TealDark, Color.white, () => RenameSubmitted?.Invoke(_nameInput.text), 40);
+            UiKit.Place((RectTransform)save.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(-245, 100), new Vector2(460, 100));
+            var copy = _kit.Button(_profSelfTools, "COPY PLAYER ID", new Vector2(460, 100), Lilac, LilacDark, Color.white, () => ProfileAccountClicked?.Invoke(), 34);
+            _profAccountButton = copy;
+            _profAccountLabel = copy.GetComponentInChildren<TextMeshProUGUI>();
+            UiKit.Place((RectTransform)copy.transform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(245, 100), new Vector2(460, 100));
+            _profHint = _kit.Text(_profSelfTools, "", 28, Pal.InkSoft, TextAlignmentOptions.Center, false);
+            UiKit.Place(_profHint.rectTransform, new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(0, 5), new Vector2(1000, 80));
+            _profHint.raycastTarget = true; // tapping the ID copies it
+            var tap = _profHint.gameObject.AddComponent<PressableButton>(); tap.OnClick = () => CopyIdClicked?.Invoke(); tap.OnClickSound = () => _kit.ClickSound?.Invoke();
         }
 
         private TMP_InputField BuildInput(Transform parent, Vector2 pos)
@@ -223,8 +279,21 @@ namespace Fallaball.Game
             return input;
         }
 
-        public void ShowProfile(PublicProfile p, bool isMe, string statusLine)
+        private TextMeshProUGUI _profAccountLabel, _profHint;
+        private PressableButton _profAccountButton;
+
+        public void SetProfileAccount(string code, bool offerGoogle, bool signedIn)
         {
+            _profAccountLabel.text = signedIn ? "LOG OUT" : offerGoogle ? "SIGN IN WITH GOOGLE" : "COPY PLAYER ID";
+            SetFace(_profAccountButton, signedIn ? Pal.Coral : Lilac, signedIn ? Pal.CoralDark : LilacDark);
+            string id = string.IsNullOrEmpty(code) ? "" : "Player ID " + code + "  (tap to copy)\n";
+            _profHint.text = id + (signedIn ? "Signed in with Google" : "Guest: progress is lost if you uninstall");
+        }
+
+        public void ShowProfile(PublicProfile p, bool isMe, string statusLine, bool isFriend = false)
+        {
+            _profRemove.gameObject.SetActive(!isMe && isFriend);
+            _profShownId = p.id;
             _profName.text = p.name;
             int tier = Ranks.TierOf(p.best_score);
             _profTier.text = Ranks.Names[tier].ToUpper() + (tier < Ranks.Names.Length - 1 ? "  ·  next at " + Ranks.NextThreshold(p.best_score).ToString("N0") : "  ·  top tier");
