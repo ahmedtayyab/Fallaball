@@ -7,7 +7,7 @@ gaps, collect coins and go as deep as you can while the sky, weather and speed c
 **[Get the latest APK](https://github.com/ahmedtayyab/Fallaball/releases/latest)** (Android 7.1 or newer, ARM64).
 It is not on Google Play yet, so allow "Install unknown apps" when your phone asks.
 
-**Current version: 0.2.0.** See [what's new](CHANGELOG.md).
+**Current version: 0.3.0.** See [what's new](CHANGELOG.md).
 
 ## How to play
 - **Drag** left or right to steer. Hitting a hazard ends the run.

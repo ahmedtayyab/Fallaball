@@ -1,6 +1,16 @@
 # Changelog
 Written for players. Every release gets an entry.
 
+## [0.3.0] - 2026-12-23
+
+**New**
+- Add friends from any player's profile, or search for them by name.
+
+**Changed**
+- Sitting in the middle no longer gets you through the early stage: keep moving.
+- Overdrive, Shield and Second Chance now turn up equally often.
+- Profiles no longer show how many runs a player has played.
+
 ## [0.2.0] - 2026-12-22
 **What you need to know**
 - You will be asked to choose a player name. Your progress and best score are kept.
