@@ -1,6 +1,21 @@
 # Changelog
 Written for players. Every release gets an entry.
 
+## [0.5.0] - 2026-12-30
+
+**New**
+- Update from inside the game: from this version on, tap UPDATE, then Install.
+- Update reminders: a notification soon after a new version is out, then about every other day until you update.
+- Magnet power-up: pulls every coin on screen to your ball for 8 seconds.
+- Each run opens with one of three entrance animations.
+- Fuller sound effects, and coin streaks now play a rising tune.
+
+**Changed**
+- Second Chance is once per run: after you pick it up, no more hearts appear.
+
+**Fixed**
+- "What's New" now shows after an update even when you are offline.
+
 ## [0.4.0] - 2026-12-30
 
 **New**
