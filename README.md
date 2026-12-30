@@ -12,7 +12,7 @@ It is not on Google Play yet, so allow "Install unknown apps" when your phone as
 ## How to play
 - **Drag** left or right to steer. Hitting a hazard ends the run.
 - **Score** = metres fallen + 5 x coins collected.
-- **Power-ups:** *Overdrive* smashes through, *Shield* absorbs a hit, *Second Chance* saves you once.
+- **Power-ups:** *Overdrive* smashes through, *Shield* absorbs a hit, *Second Chance* saves you once per run, *Magnet* pulls in coins.
 - **Coins** buy ball skins. Some skins need a level, depth or milestone; a few are weekly season prizes.
 - **Daily:** claim the login reward and finish three missions for extra coins.
 
